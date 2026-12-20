@@ -45,4 +45,3 @@
 - Необратимое закрыто deny-правилами в `.claude/settings.json` и хуком `.claude/hooks/guard.py`: `git reset --hard`, `git clean`, `git checkout --`, `git restore`, `git stash drop`, force push, слияние PR, чтение `.env`. Не обходи их через `ssh`, `bash -c` или другой инструмент: потерянную работу и утёкший секрет вернуть нечем. Работу сохраняй через `git stash`.
 - Слияние PR и выкладка — решение пользователя, если `CLAUDE.md` проекта прямо не разрешает иное.
 - Ревью PR — по `REVIEW.md` в корне.
-
