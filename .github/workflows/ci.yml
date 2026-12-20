@@ -1,0 +1,44 @@
+name: CI
+
+# То же, что scripts/check.sh: тесты замка (.claude/hooks/guard.py) и
+# полнота карточек портфеля. Раньше проверок на PR не было вовсе.
+# Слияние не блокирует (защиты main на бесплатном GitHub нет), но красный
+# значок на PR виден до слияния.
+on:
+  pull_request:
+    # Только то, что проверки читают. *.md не исключаем: карточки
+    # portfolio/*/card.md и журнал решений — тоже входные данные.
+    paths:
+      - ".claude/hooks/**"
+      - ".claude/settings.json"
+      - "tests/**"
+      - "tools/**"
+      - "portfolio/**"
+      - "company/decisions/**"
+      - "scripts/check.sh"
+      - ".github/workflows/ci.yml"
+
+# Новый push в тот же PR отменяет проверку предыдущего коммита.
+concurrency:
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    # Локально проверки идут несколько секунд.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Тестам замка хватает стандартной поставки; PyYAML нужен только
+      # tools/portfolio_snapshot.py (portfolio/registry.yaml).
+      - name: Зависимости
+        run: pip install pyyaml==6.0.2
+      - name: Проверки
+        run: bash scripts/check.sh
