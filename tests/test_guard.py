@@ -8,8 +8,10 @@ pass (замок молчит — решают обычные права).
 Запуск из корня репозитория:  python3 tests/test_guard.py
 Возвращает код 1, если хоть одна проверка не сошлась.
 """
+import atexit
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,7 +26,23 @@ with open(DECISIONS, encoding="utf-8") as _f:
 
 
 def bash(cmd, **extra):
-    return dict(tool_name="Bash", tool_input={"command": cmd}, cwd=ROOT, **extra)
+    return dict(tool_name="Bash", tool_input={"command": cmd}, **{"cwd": ROOT, **extra})
+
+
+def repo_on_branch(branch):
+    """Временный git-репозиторий на нужной ветке: проверка «git push с ветки main»
+    смотрит текущую ветку, и без этого результат зависел бы от того, где лежит
+    рабочая копия. Каталог в /tmp — его замок разрешает и на Mac (/private/tmp)."""
+    path = tempfile.mkdtemp(prefix="aet-guard-", dir="/tmp")
+    atexit.register(shutil.rmtree, path, ignore_errors=True)
+    for args in (["init", "-q"], ["checkout", "-q", "-b", branch],
+                 ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"]):
+        subprocess.run(["git", "-C", path] + args, check=True, capture_output=True)
+    return path
+
+
+FEATURE_REPO = repo_on_branch("stage-2")
+MAIN_REPO = repo_on_branch("main")
 
 
 def mcp(tool, **ti):
@@ -45,8 +63,17 @@ CASES = [
     ("deny", bash("git -C /home/user/ai-executive-team push -f"), "force через -C"),
     ("deny", bash("git push origin :old-branch"), "удаление ветки"),
     ("deny", bash("git reset --hard HEAD~3"), "reset --hard"),
+    ("deny", bash("git checkout -- CLAUDE.md"), "checkout -- стирает правки"),
+    ("deny", bash("git checkout ."), "checkout . стирает правки"),
+    ("deny", bash("git restore --staged --worktree README.md"), "git restore"),
+    ("deny", bash("git stash drop"), "stash drop"),
+    ("deny", bash("git stash clear"), "stash clear"),
+    ("pass", bash("git checkout -b stage-3-fixes"), "новая ветка"),
+    ("pass", bash("git stash"), "отложить работу"),
     ("deny", bash("cd /home/user/nalog && git commit -am x"), "коммит в репозиторий продукта"),
-    ("pass", bash("git push -u origin stage-2-main-fixes"), "ветка с «main» в имени — не main"),
+    ("pass", bash("git push -u origin stage-2-main-fixes", cwd=FEATURE_REPO), "ветка с «main» в имени — не main"),
+    ("deny", bash("git push", cwd=MAIN_REPO), "git push без ветки, стоя на main"),
+    ("pass", bash("git push", cwd=FEATURE_REPO), "git push без ветки, стоя на рабочей ветке"),
     ("pass", bash("git status && git log --oneline -5"), "чтение git"),
     # --- удаление, серверы, инфраструктура
     ("deny", bash("rm -rf portfolio"), "rm -rf"),
