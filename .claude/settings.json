@@ -43,6 +43,12 @@
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
       "Bash(rm -rf *)",
       "Bash(ssh *)",
       "Bash(scp *)",
@@ -55,12 +61,17 @@
       "Read(**/.env)",
       "Read(**/.env.*.local)",
       "Read(**/.env.production)",
+      "Read(**/.env.local)",
+      "Read(**/.env.prod)",
       "Read(**/*.pem)",
       "Read(**/id_rsa*)",
       "Read(**/id_ed25519*)",
       "Edit(**/.claude/settings.json)",
       "Edit(**/.claude/settings.local.json)",
-      "Edit(**/.claude/hooks/**)"
+      "Edit(**/.claude/hooks/**)",
+      "Edit(**/.env)",
+      "Edit(**/.env.prod)",
+      "Edit(**/.env.production)"
     ]
   },
   "hooks": {
@@ -84,6 +95,13 @@
         "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|Agent|mcp__.*",
         "hooks": [
           { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/log_action.py\"" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.sh\"", "timeout": 300, "statusMessage": "Финальная проверка: scripts/check.sh" }
         ]
       }
     ]
